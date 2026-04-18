@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-  echo "Usage: $0 [--time-limit <seconds>] [--threads <n>] [--j10-dir <path>] [--j20-dir <path>] [--solver <all|mns|genetic|grpw|mns,genetic>]" >&2
+  echo "Usage: $0 [--time-limit <seconds>] [--threads <n>] [--dataset <dir1[,dir2]>] [--j10-dir <path>] [--j20-dir <path>] [--solver <all|mns|genetic|grpw|mns,genetic>]" >&2
 }
 
 TIME_LIMIT="29.5"
@@ -13,6 +13,8 @@ BB_OUTPUT="results/results_mns.csv"
 GENETIC_OUTPUT="results/results_genetic.csv"
 GRPW_OUTPUT="results/results_grpw.csv"
 SOLVER="all"
+DATASET_DIRS=""
+DATASETS="j10,j20"
 
 normalize_solver() {
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -d ' ' | sed 's/gprw/grpw/g'
@@ -69,6 +71,51 @@ validate_solver() {
   SOLVER="$normalized"
 }
 
+configure_datasets() {
+  if [ -z "$DATASET_DIRS" ]; then
+    DATASETS="j10,j20"
+    return 0
+  fi
+
+  OLD_IFS=$IFS
+  IFS=','
+  dataset_count=0
+  first_dir=""
+  second_dir=""
+  for dataset_dir in $DATASET_DIRS; do
+    # Trim surrounding whitespace from each comma-separated directory entry.
+    dataset_dir=$(printf '%s' "$dataset_dir" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    [ -n "$dataset_dir" ] || continue
+
+    dataset_count=$((dataset_count + 1))
+    if [ "$dataset_count" -eq 1 ]; then
+      first_dir="$dataset_dir"
+    elif [ "$dataset_count" -eq 2 ]; then
+      second_dir="$dataset_dir"
+    else
+      IFS=$OLD_IFS
+      echo "--dataset accepts at most two directories (mapped to j10 and j20)." >&2
+      usage
+      exit 1
+    fi
+  done
+  IFS=$OLD_IFS
+
+  if [ "$dataset_count" -eq 0 ]; then
+    echo "Missing value for --dataset" >&2
+    usage
+    exit 1
+  fi
+
+  J10_DIR="$first_dir"
+  if [ "$dataset_count" -eq 1 ]; then
+    DATASETS="j10"
+  else
+    J20_DIR="$second_dir"
+    DATASETS="j10,j20"
+  fi
+}
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --time-limit|-t)
@@ -79,6 +126,11 @@ while [ "$#" -gt 0 ]; do
     --threads)
       [ "$#" -ge 2 ] || { echo "Missing value for $1" >&2; usage; exit 1; }
       THREADS="$2"
+      shift 2
+      ;;
+    --dataset|--datasets)
+      [ "$#" -ge 2 ] || { echo "Missing value for $1" >&2; usage; exit 1; }
+      DATASET_DIRS="$2"
       shift 2
       ;;
     --j10-dir)
@@ -109,6 +161,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 validate_solver
+configure_datasets
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
@@ -149,10 +202,10 @@ compile_grpw() {
 }
 
 run_bb_benchmark() {
-  echo "[MNS] Running j10+j20 benchmark"
+  echo "[MNS] Running benchmark on datasets: $DATASETS"
   if [ -n "$THREADS" ]; then
     java -cp "$REPO_ROOT/MNS/out" MNS.BenchmarkMain \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --threads "$THREADS" \
@@ -160,7 +213,7 @@ run_bb_benchmark() {
       --output "$BB_OUTPUT"
   else
     java -cp "$REPO_ROOT/MNS/out" MNS.BenchmarkMain \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --time-limit "$TIME_LIMIT" \
@@ -169,10 +222,10 @@ run_bb_benchmark() {
 }
 
 run_genetic_benchmark() {
-  echo "[genetic] Running j10+j20 benchmark"
+  echo "[genetic] Running benchmark on datasets: $DATASETS"
   if [ -n "$THREADS" ]; then
     java -cp "$REPO_ROOT/genetic/out" genetic.Main \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --threads "$THREADS" \
@@ -180,7 +233,7 @@ run_genetic_benchmark() {
       --output "$GENETIC_OUTPUT"
   else
     java -cp "$REPO_ROOT/genetic/out" genetic.Main \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --time-limit "$TIME_LIMIT" \
@@ -189,10 +242,10 @@ run_genetic_benchmark() {
 }
 
 run_grpw_benchmark() {
-  echo "[GRPW] Running j10+j20 benchmark"
+  echo "[GRPW] Running benchmark on datasets: $DATASETS"
   if [ -n "$THREADS" ]; then
     java -cp "$REPO_ROOT/GRPW/out" grpw.Main \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --threads "$THREADS" \
@@ -200,7 +253,7 @@ run_grpw_benchmark() {
       --output "$GRPW_OUTPUT"
   else
     java -cp "$REPO_ROOT/GRPW/out" grpw.Main \
-      --datasets j10,j20 \
+      --datasets "$DATASETS" \
       --j10-dir "$J10_DIR" \
       --j20-dir "$J20_DIR" \
       --time-limit "$TIME_LIMIT" \

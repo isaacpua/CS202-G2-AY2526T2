@@ -14,7 +14,13 @@ Multi-approach solver suite for the Resource-Constrained Project Scheduling Prob
 ## How to use the genetic algorithm (Our top performing algorithm and our submission)
 ```bash
 # full benchmark
-sh scripts/benchmark.sh --solver genetic --j10-dir sm_j10 --j20-dir sm_j20 --time-limit 29.5
+sh scripts/benchmark.sh --solver genetic --dataset sm_j10,sm_j20 --time-limit 29.5
+
+# benchmark with sm_j10
+sh scripts/benchmark.sh --solver genetic --dataset sm_j10 --time-limit 29.5
+
+# benchmark with sm_j20
+sh scripts/benchmark.sh --solver genetic --dataset sm_j20 --time-limit 29.5
 
 # single instance
 sh scripts/run.sh sm_j10/PSP1.SCH --solver genetic --time-limit 29.5
@@ -37,7 +43,7 @@ scripts\run.bat sm_j10\PSP1.SCH --solver genetic --time-limit 29.5
 2) Benchmark all 3 solvers on both datasets (j10 and j20):
 
 ```bash
-sh scripts/benchmark.sh --solver all --j10-dir sm_j10 --j20-dir sm_j20 --time-limit 29.5
+sh scripts/benchmark.sh --solver all --dataset sm_j10,sm_j20 --time-limit 29.5
 ```
 
 ```bat
@@ -60,12 +66,18 @@ Each script handles compiling and running automatically. Results are written to 
 
 #### Benchmark options
 
+For `scripts/benchmark.sh` (Linux/macOS/WSL), you can pass datasets as directories using `--dataset`.
+
 - `--time-limit <seconds>`
   - Per-instance time limit
   - Default: `29.5`
 - `--threads <n>`
   - Number of parallel threads
   - Default: solver/main default
+- `--dataset <dir1[,dir2]>`
+  - Comma-separated dataset directories for `scripts/benchmark.sh`
+  - 1 directory runs only `j10`; 2 directories run `j10,j20` (mapped in order)
+  - Max supported today: 2 directories
 - `--j10-dir <path>`
   - Path to j10 dataset directory
   - Default: `sm_j10`
@@ -208,7 +220,7 @@ unordered pair, with dynamic LST tightening and iterative-deepening UB widening.
 
 ```bash
 # full benchmark
-sh scripts/benchmark.sh --solver grpw --j10-dir sm_j10 --j20-dir sm_j20 --time-limit 29.5
+sh scripts/benchmark.sh --solver grpw --dataset sm_j10,sm_j20 --time-limit 29.5
 
 # single instance
 sh scripts/run.sh sm_j10/PSP1.SCH --solver grpw --time-limit 29.5
@@ -244,7 +256,7 @@ java -cp MNS/out MNS.BenchmarkMain --datasets j10,j20 --time-limit 29.5 --output
 java -cp MNS/out MNS.BenchmarkMain --instance sm_j10/PSP1.SCH --time-limit 29.5
 
 # alternatively, use unified scripts:
-sh scripts/benchmark.sh --solver mns --j10-dir sm_j10 --j20-dir sm_j20 --time-limit 29.5
+sh scripts/benchmark.sh --solver mns --dataset sm_j10,sm_j20 --time-limit 29.5
 sh scripts/run.sh sm_j10/PSP1.SCH --solver mns --time-limit 29.5
 ```
 
@@ -266,7 +278,7 @@ A Genetic Algorithm (GA) solver that evolves a population over multiple generati
 
 ```bash
 # full benchmark
-sh scripts/benchmark.sh --solver genetic --j10-dir sm_j10 --j20-dir sm_j20 --time-limit 29.5
+sh scripts/benchmark.sh --solver genetic --dataset sm_j10,sm_j20 --time-limit 29.5
 
 # single instance
 sh scripts/run.sh sm_j10/PSP1.SCH --solver genetic --time-limit 29.5
